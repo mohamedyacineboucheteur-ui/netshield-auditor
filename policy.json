@@ -1,0 +1,28 @@
+{
+  "trusted_ports": [
+    80,
+    443,
+    53,
+    123,
+    5353
+  ],
+  "trusted_processes": [
+    "python.exe",
+    "python3",
+    "sshd",
+    "nginx",
+    "svchost.exe",
+    "System",
+    "lsass.exe",
+    "services.exe"
+  ],
+  "expected_bindings": [
+    {
+      "port": 8765,
+      "protocol": "TCP",
+      "address": "127.0.0.1",
+      "process": "python.exe",
+      "note": "NetShield Auditor Local UI"
+    }
+  ]
+}
