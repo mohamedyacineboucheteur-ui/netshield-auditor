@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NetShield" />
+  <title>NetShield Auditor | درع الشبكة</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">درع الشبكة | NetShield Auditor</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">تدقيق دفاعي لإعدادات الشبكات والجدران النارية والسجلات الأمنية</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="installAppBtn" class="btn btn-primary btn-sm" type="button" data-i18n="installAppBtn">
+          تثبيت التطبيق
+        </button>
+        <button id="policyBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="policyBtn">السياسة (Allowlist)</button>
+        <button id="langToggle" class="btn btn-ghost btn-sm" type="button" aria-label="Toggle Language">
+          <span id="langToggleLabel">English (LTR)</span>
+        </button>
+        <button id="historyBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="historyBtn">السجل</button>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <!-- Input Panel -->
+      <section class="card input-panel" aria-label="Audit Input">
+        <div class="card-header">
+          <h2 data-i18n="inputHeading">إدخال الإعدادات أو السجلات</h2>
+          <div class="header-badges">
+            <button id="liveScanBtn" class="btn btn-emerald btn-sm" type="button" data-i18n="liveScanBtn">فحص مباشر للجهاز</button>
+            <span class="pill pill-safe" data-i18n="defensiveBadge">تحليل دفاعي محلي 100%</span>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <label class="field">
+            <span data-i18n="auditNameLabel">اسم الفحص</span>
+            <input id="auditName" type="text" maxlength="80" data-i18n-placeholder="auditNamePlaceholder" placeholder="مثال: خادم الإنتاج الرئيسي" />
+          </label>
+          <label class="field">
+            <span data-i18n="modeLabel">نوع التدقيق</span>
+            <select id="auditMode">
+              <option value="auto" data-i18n="modeAuto">كشف تلقائي (Auto)</option>
+              <option value="firewall" data-i18n="modeFirewall">قواعد الجدار الناري (Firewall)</option>
+              <option value="ports" data-i18n="modePorts">المنافذ المفتوحة (Ports / ss / netstat)</option>
+              <option value="config" data-i18n="modeConfig">إعدادات الأجهزة و SSH (Config)</option>
+              <option value="logs" data-i18n="modeLogs">السجلات الأمنية (Logs)</option>
+              <option value="combined" data-i18n="modeCombined">فحص شامل (Combined)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="samples-bar">
+          <span class="samples-label" data-i18n="samplesLabel">نماذج جاهزة للاختبار:</span>
+          <div id="samplesContainer" class="samples-chips"></div>
+        </div>
+
+        <div id="dropZone" class="drop-zone">
+          <textarea
+            id="auditInput"
+            spellcheck="false"
+            rows="13"
+            data-i18n-placeholder="inputPlaceholder"
+            placeholder="الصق مخرجات ufw / iptables / ss / netstat -ano / sshd_config / auth.log هنا، أو اضغط «فحص مباشر للجهاز»..."
+          ></textarea>
+          <div class="drop-footer">
+            <label class="file-upload-label">
+              <input id="fileInput" type="file" accept=".txt,.log,.conf,.cfg,.json,.csv" hidden />
+              <span class="btn btn-secondary btn-sm" data-i18n="uploadFileBtn">رفع ملف (.log / .conf / .txt / .json)</span>
+            </label>
+            <button id="clearInputBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearBtn">مسح</button>
+          </div>
+        </div>
+
+        <div class="run-bar">
+          <button id="runAuditBtn" class="btn btn-primary btn-lg" type="button" data-i18n="runAuditBtn">
+            بدء التدقيق الأمني
+          </button>
+          <p id="statusText" class="status-text" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- Results Dashboard -->
+      <section class="results-column" aria-label="Audit Results">
+        <div class="card summary-card">
+          <div class="score-block">
+            <svg class="score-ring" viewBox="0 0 120 120" width="112" height="112" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="50" />
+              <circle id="scoreRingProgress" class="ring-fg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="0" />
+            </svg>
+            <div class="score-center">
+              <span id="scoreValue" class="score-number">--</span>
+              <span id="gradeBadge" class="grade-badge">-</span>
+            </div>
+          </div>
+
+          <div class="summary-details">
+            <div class="summary-top">
+              <div>
+                <h2 data-i18n="postureHeading">مؤشر الجاهزية الأمنية</h2>
+                <p id="detectedModeText" class="muted-text" data-i18n="waitingHint">بانتظار تشغيل التدقيق لعرض النتائج والتوصيات.</p>
+              </div>
+              <div class="export-actions">
+                <button id="exportJsonBtn" class="btn btn-secondary btn-sm" type="button" disabled data-i18n="exportJson">تصدير JSON</button>
+                <button id="exportMdBtn" class="btn btn-secondary btn-sm" type="button" disabled data-i18n="exportMd">تقرير Markdown</button>
+              </div>
+            </div>
+
+            <div class="severity-grid severity-grid-5">
+              <button class="sev-stat sev-critical" data-filter="critical" type="button">
+                <span class="sev-count" id="countCritical">0</span>
+                <span class="sev-label" data-i18n="sevCritical">حرج</span>
+              </button>
+              <button class="sev-stat sev-high" data-filter="high" type="button">
+                <span class="sev-count" id="countHigh">0</span>
+                <span class="sev-label" data-i18n="sevHigh">مرتفع</span>
+              </button>
+              <button class="sev-stat sev-medium" data-filter="medium" type="button">
+                <span class="sev-count" id="countMedium">0</span>
+                <span class="sev-label" data-i18n="sevMedium">متوسط</span>
+              </button>
+              <button class="sev-stat sev-low" data-filter="low" type="button">
+                <span class="sev-count" id="countLow">0</span>
+                <span class="sev-label" data-i18n="sevLow">منخفض</span>
+              </button>
+              <button class="sev-stat sev-info" data-filter="info" type="button">
+                <span class="sev-count" id="countInfo">0</span>
+                <span class="sev-label" data-i18n="sevInfo">معلوماتي</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit Diffing & Drift Detection Card -->
+        <div id="diffCard" class="card diff-card hidden">
+          <div class="card-header">
+            <h3 data-i18n="diffHeading">التغييرات منذ آخر فحص</h3>
+            <span id="diffScoreDelta" class="pill">0</span>
+          </div>
+          <p id="diffMetaText" class="muted-text"></p>
+          <div id="diffGrid" class="insights-grid"></div>
+        </div>
+
+        <!-- Listening Sockets & Policy Status Table -->
+        <div id="socketsCard" class="card sockets-card hidden">
+          <div class="card-header">
+            <h3 data-i18n="socketsHeading">المنافذ المستمعة وحالة السياسة</h3>
+            <span id="socketsStatsBadge" class="muted-text"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="sockets-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thProto">البروتوكول</th>
+                  <th data-i18n="thAddress">العنوان</th>
+                  <th data-i18n="thPort">المنفذ</th>
+                  <th data-i18n="thProcess">العملية / PID</th>
+                  <th data-i18n="thState">الحالة</th>
+                  <th data-i18n="thPolicy">التصنيف</th>
+                </tr>
+              </thead>
+              <tbody id="socketsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Optional Log Insights -->
+        <div id="logInsightsCard" class="card insights-card hidden">
+          <h3 data-i18n="logInsightsHeading">ملخص مؤشرات السجلات</h3>
+          <div id="logInsightsGrid" class="insights-grid"></div>
+        </div>
+
+        <!-- Findings List -->
+        <div class="card findings-card">
+          <div class="findings-toolbar">
+            <h3 data-i18n="findingsHeading">الملاحظات والثغرات المكتشفة</h3>
+            <div class="filter-controls">
+              <input id="searchFindings" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="بحث في النتائج..." />
+              <select id="severityFilter">
+                <option value="all" data-i18n="filterAll">كل المستويات</option>
+                <option value="critical" data-i18n="sevCritical">حرج</option>
+                <option value="high" data-i18n="sevHigh">مرتفع</option>
+                <option value="medium" data-i18n="sevMedium">متوسط</option>
+                <option value="low" data-i18n="sevLow">منخفض</option>
+                <option value="info" data-i18n="sevInfo">معلوماتي</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="findingsList" class="findings-list">
+            <div class="empty-state">
+              <p data-i18n="emptyStateText">اختر أحد النماذج الجاهزة، أو اضغط «فحص مباشر للجهاز»، أو الصق البيانات ثم ابدأ التدقيق.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Slide-over History Drawer -->
+    <aside id="historyDrawer" class="drawer hidden" aria-label="Audit History">
+      <div class="drawer-header">
+        <h3 data-i18n="historyHeading">سجل عمليات التدقيق</h3>
+        <div class="drawer-actions">
+          <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearHistoryBtn">مسح الكل</button>
+          <button id="closeHistoryBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
+        </div>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </aside>
+
+    <!-- Policy Editor Modal -->
+    <div id="policyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="policyModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="policyModalTitle" data-i18n="policyModalTitle">سياسة السماح والخط الأساسي (policy.json)</h3>
+          <button id="closePolicyModalBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
+        </div>
+        <p class="muted-text" data-i18n="policyModalIntro">
+          حدّد المنافذ والعمليات والارتباطات الموثوقة ليتم تمييزها كـ BASELINE / ALLOWED ورصد الخدمات غير المتوقعة.
+        </p>
+        <textarea id="policyEditor" rows="13" spellcheck="false"></textarea>
+        <div class="run-bar">
+          <div class="export-actions">
+            <button id="savePolicyBtn" class="btn btn-primary btn-sm" type="button" data-i18n="savePolicyBtn">حفظ السياسة</button>
+            <button id="resetPolicyBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="resetPolicyBtn">استعادة الافتراضي</button>
+          </div>
+          <p id="policyStatusText" class="status-text"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Install Guide Modal -->
+    <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="installModalTitle" data-i18n="installModalTitle">تثبيت التطبيق على الحاسوب والهاتف</h3>
+          <button id="closeInstallModalBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
+        </div>
+        <p class="muted-text" data-i18n="installModalIntro">
+          يعمل درع الشبكة كتطبيق ويب تقدمي (PWA) مع محرك فحص محلي يعمل حتى بدون اتصال بالخادم.
+        </p>
+        <div class="install-steps-grid">
+          <div class="install-box">
+            <strong data-i18n="installDesktopTitle">الحاسوب (Windows / macOS / Linux)</strong>
+            <p data-i18n="installDesktopSteps">في Chrome أو Edge، اضغط أيقونة التثبيت في شريط العنوان بالأعلى، أو افتح قائمة المتصفح ← «تثبيت التطبيق».</p>
+          </div>
+          <div class="install-box">
+            <strong data-i18n="installAndroidTitle">هاتف أندرويد (Android Chrome)</strong>
+            <p data-i18n="installAndroidSteps">افتح الرابط في Chrome ثم اضغط قائمة (⋮) ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>
+          </div>
+          <div class="install-box">
+            <strong data-i18n="installIosTitle">آيفون وآيباد (iOS Safari)</strong>
+            <p data-i18n="installIosSteps">افتح الصفحة في Safari ثم اضغط زر المشاركة (↑) واختر «إضافة إلى الشاشة الرئيسية».</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/i18n.js"></script>
+  <script src="/audit-engine.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
